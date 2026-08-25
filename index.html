@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Frostbite</title>
+<link rel="icon" href="favicon.svg"/>
+<style>
+:root {
+  --bg:#07090c; --surface:#10141a; --elevated:#171e26; --panel:#1c242e;
+  --fg:#e8eef4; --muted:#8b97a5; --subtle:#66717e; --accent:#8ec8d4;
+  --accent-fg:#071014; --ice:#c5e4ea; --border:rgba(232,238,244,.12);
+  --border-strong:rgba(232,238,244,.22); --danger:#d47878;
+  --display: "Oswald", "Arial Narrow", sans-serif;
+  --sans: "Manrope", "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:var(--display);letter-spacing:.04em;font-weight:600;margin:0;text-wrap:balance}
+.app{display:flex;min-height:100dvh}
+.sidebar{width:240px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.brand{display:flex;gap:12px;align-items:center;padding:24px 20px}
+.mark-f{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(142,200,212,.4);background:var(--elevated);color:var(--accent);font-family:var(--display);letter-spacing:.12em}
+.brand-name{font-family:var(--display);letter-spacing:.22em;font-size:18px}
+.brand-sub{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--subtle)}
+.menu-label{padding:0 20px 8px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--subtle)}
+.nav{display:flex;flex-direction:column;gap:2px;padding:0 12px}
+.nav button{height:44px;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--muted);text-align:left}
+.nav button.active,.nav button:hover{background:var(--elevated);color:var(--fg)}
+.sidebar-bottom{margin-top:auto;padding:12px}
+.profile{display:flex;gap:12px;align-items:center;padding:8px 12px}
+.avatar{width:36px;height:36px;display:grid;place-items:center;background:var(--elevated);color:var(--ice);font-family:var(--display)}
+.main{flex:1;min-width:0;padding:20px 32px 120px}
+.topbar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.topbar p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--border);background:var(--ice);color:var(--accent-fg);font-weight:600}
+.btn.secondary{background:var(--elevated);color:var(--fg)}
+.btn.ghost{background:transparent;color:var(--muted);border-color:transparent}
+.btn:disabled{opacity:.4}
+.search{height:44px;min-width:220px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--elevated);color:var(--fg)}
+.game-cover{min-height:140px;aspect-ratio:16/10}
+.playing .game-cover,.box .game-cover{width:48px;min-height:48px;height:48px;aspect-ratio:1;border-radius:8px;flex-shrink:0}
+.detail > .game-cover{min-height:280px;aspect-ratio:16/9;border-radius:24px;border:1px solid var(--border)}
+.hero{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:24px;background:var(--elevated);padding:40px;margin-top:24px}
+.hero h2{font-size:56px;line-height:0.95}
+.hero .ice{color:var(--ice)}
+.hero p{max-width:420px;color:var(--muted)}
+.kicker{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:16px}
+.card{border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden;display:flex;flex-direction:column}
+.card .meta{display:flex;align-items:center;gap:12px;padding:12px}
+.card h3{font-family:var(--sans);letter-spacing:0;font-size:14px;font-weight:600}
+.card .sub{font-size:12px;color:var(--muted);margin:2px 0 0}
+.icon-btn{width:36px;height:36px;border:0;border-radius:8px;background:var(--ice);color:var(--accent-fg)}
+.icon-btn.star{background:transparent;color:var(--muted)}
+.icon-btn.star.on{color:var(--accent)}
+.stats{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:40px}
+.box{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:20px;display:flex;justify-content:space-between;align-items:center}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface)}
+.nums div{padding:20px 16px;border-right:1px solid var(--border)}
+.nums div:last-child{border-right:0}
+.nums strong{display:block;font-family:var(--display);font-size:24px;font-variant-numeric:tabular-nums}
+.nums span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.chip{height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--elevated);color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.modal-bg{position:fixed;inset:0;background:rgba(7,9,12,.7);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{width:min(92vw,440px);background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px}
+.bar{height:6px;background:var(--panel);border-radius:99px;overflow:hidden;margin:16px 0}
+.bar>div{height:100%;background:var(--accent);width:0}
+.playing{position:fixed;left:16px;right:16px;bottom:16px;z-index:40;max-width:720px;margin:0 auto;display:flex;gap:12px;align-items:center;background:rgba(16,20,26,.96);border:1px solid var(--border);border-radius:12px;padding:8px}
+.detail{display:grid;grid-template-columns:1.3fr .7fr;gap:24px}
+.panel{border:1px solid var(--border);border-radius:24px;background:var(--surface);padding:20px}
+.empty{border:1px solid var(--border);border-radius:16px;padding:64px 24px;text-align:center;color:var(--muted)}
+.row{display:flex;justify-content:space-between;gap:16px;align-items:center;border-top:1px solid var(--border);padding-top:16px;margin-top:16px}
+.menu-btn{display:none;width:44px;height:44px;border:0;background:var(--elevated);color:var(--fg);border-radius:8px}
+
+
+
+
+
+
+
+
+/* Geometric game covers — content art, not chrome */
+.game-cover {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #12161c;
+}
+
+.game-cover .mark {
+  position: absolute;
+  inset: auto 12px 12px auto;
+  z-index: 3;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 4vw, 2.4rem);
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: color-mix(in oklab, white 88%, transparent);
+}
+
+.game-cover .grain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0.18;
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.35) 1px, transparent 0);
+  background-size: 6px 6px;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.cover-cyberpunk {
+  background:
+    linear-gradient(160deg, #1a0e18 0%, #2a1430 40%, #0c1c28 100%);
+}
+.cover-cyberpunk::before {
+  content: "";
+  position: absolute;
+  inset: 12% 18% auto 18%;
+  height: 55%;
+  background:
+    repeating-linear-gradient(90deg, #3a2248 0 10px, transparent 10px 18px),
+    linear-gradient(#241428, #0e2030);
+  clip-path: polygon(8% 100%, 18% 42%, 32% 70%, 48% 18%, 62% 58%, 78% 28%, 92% 100%);
+  opacity: 0.9;
+}
+.cover-cyberpunk::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18%;
+  height: 2px;
+  background: #8ec8d4;
+  box-shadow: 0 0 24px #8ec8d4;
+}
+
+.cover-fc {
+  background: linear-gradient(180deg, #0c2a18 0%, #12301c 50%, #08140e 100%);
+}
+.cover-fc::before {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border: 3px solid color-mix(in oklab, #7dba9a 70%, white);
+  border-radius: 999px;
+  transform: rotate(-12deg);
+}
+.cover-fc::after {
+  content: "";
+  position: absolute;
+  inset: 32%;
+  background: color-mix(in oklab, #7dba9a 50%, transparent);
+  clip-path: polygon(50% 8%, 62% 40%, 96% 42%, 70% 64%, 80% 96%, 50% 78%, 20% 96%, 30% 64%, 4% 42%, 38% 40%);
+}
+
+.cover-minecraft {
+  background: #1a2414;
+}
+.cover-minecraft::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#3d5a24 0 50%, #6b8f3a 50% 70%, #8b6a3a 70% 100%);
+  clip-path: polygon(18% 22%, 82% 22%, 82% 82%, 18% 82%);
+}
+.cover-minecraft::after {
+  content: "";
+  position: absolute;
+  inset: 28% 28% 38% 28%;
+  background: #1a140e;
+}
+
+.cover-gta {
+  background: linear-gradient(180deg, #f2c14e 0%, #d4a017 40%, #1a1408 40%);
+}
+.cover-gta::before {
+  content: "";
+  position: absolute;
+  inset: 8% 22% 48% 22%;
+  background: #111;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.cover-elden {
+  background: radial-gradient(circle at 50% 30%, #4a3a22, #120e0a 70%);
+}
+.cover-elden::before {
+  content: "";
+  position: absolute;
+  inset: 16% 42% 18% 42%;
+  background: linear-gradient(#cbb07a, #6a5428);
+  clip-path: polygon(50% 0, 100% 18%, 82% 100%, 18% 100%, 0 18%);
+}
+
+.cover-rdr {
+  background: linear-gradient(180deg, #6a2a18 0%, #24140c 55%, #0e0a08 100%);
+}
+.cover-rdr::before {
+  content: "";
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  top: 22%;
+  height: 48%;
+  background: #3a2014;
+  clip-path: polygon(10% 80%, 20% 30%, 50% 10%, 80% 30%, 90% 80%, 50% 100%);
+}
+
+.cover-witcher {
+  background: linear-gradient(160deg, #1c1408, #0c1c18);
+}
+.cover-witcher::before {
+  content: "";
+  position: absolute;
+  inset: 20% 38%;
+  background: #c4a45a;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.cover-fortnite {
+  background: linear-gradient(135deg, #14305a, #2a1040);
+}
+.cover-fortnite::before {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  background: #7ec8d4;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  transform: rotate(12deg);
+}
+
+.cover-rocket {
+  background: #0c1c3a;
+}
+.cover-rocket::before {
+  content: "";
+  position: absolute;
+  inset: 30% 12% 30% 12%;
+  background: #e8eef4;
+  clip-path: polygon(0 60%, 55% 20%, 100% 40%, 70% 80%, 20% 90%);
+}
+
+.cover-alan {
+  background: #080c12;
+}
+.cover-alan::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 40% 0;
+  background: radial-gradient(circle at 50% 100%, #dce8f0, transparent 55%);
+  opacity: 0.5;
+}
+.cover-alan::after {
+  content: "";
+  position: absolute;
+  left: 46%;
+  top: 18%;
+  width: 8%;
+  height: 50%;
+  background: #e8eef4;
+  box-shadow: 0 0 40px #e8eef4;
+}
+
+.cover-jedi {
+  background: linear-gradient(#120808, #2a1010);
+}
+.cover-jedi::before {
+  content: "";
+  position: absolute;
+  left: 18%;
+  top: 18%;
+  width: 8px;
+  height: 64%;
+  background: #d47878;
+  box-shadow: 0 0 18px #d47878;
+  transform: rotate(18deg);
+}
+
+.cover-apex {
+  background: #1a0c0c;
+}
+.cover-apex::before {
+  content: "";
+  position: absolute;
+  inset: 24%;
+  border: 4px solid #d47878;
+  transform: rotate(45deg);
+}
+
+.cover-mirage {
+  background: linear-gradient(#3a2a14, #1a140c);
+}
+.cover-mirage::before {
+  content: "";
+  position: absolute;
+  inset: 18% 28% 22% 28%;
+  background: #c4a45a;
+  clip-path: polygon(50% 0, 88% 22%, 88% 78%, 50% 100%, 12% 78%, 12% 22%);
+}
+
+.cover-siege {
+  background: #101418;
+}
+.cover-siege::before {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  border: 3px solid #8ec8d4;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.cover-farcry {
+  background: linear-gradient(#0c2418, #14301c);
+}
+.cover-farcry::before {
+  content: "";
+  position: absolute;
+  inset: 28% 18%;
+  background: #7dba9a;
+  clip-path: polygon(0 80%, 40% 10%, 100% 40%, 70% 100%);
+}
+
+.cover-overwatch {
+  background: #14202c;
+}
+.cover-overwatch::before {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  border: 6px solid #c5e4ea;
+  border-radius: 999px;
+}
+
+.cover-diablo {
+  background: #140808;
+}
+.cover-diablo::before {
+  content: "";
+  position: absolute;
+  inset: 18% 40% 12% 40%;
+  background: #d47878;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  filter: drop-shadow(0 0 12px #d47878);
+}
+
+.cover-wow {
+  background: linear-gradient(#1c1408, #241808);
+}
+.cover-wow::before {
+  content: "";
+  position: absolute;
+  inset: 20%;
+  border: 3px solid #c4a45a;
+  border-radius: 999px;
+}
+.cover-wow::after {
+  content: "";
+  position: absolute;
+  inset: 38%;
+  background: #c4a45a;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+.cover-hades {
+  background: #180814;
+}
+.cover-hades::before {
+  content: "";
+  position: absolute;
+  inset: 16% 30%;
+  background: linear-gradient(#8ec8d4, #3a2048);
+  clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+}
+
+.cover-bg3 {
+  background: #14100c;
+}
+.cover-bg3::before {
+  content: "";
+  position: absolute;
+  inset: 18% 22%;
+  border: 2px solid #c4a45a;
+  transform: rotate(-8deg);
+}
+.cover-bg3::after {
+  content: "";
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: 28%;
+  height: 44%;
+  background: #c4a45a;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.cover-stardew {
+  background: linear-gradient(#1c2c18, #243820);
+}
+.cover-stardew::before {
+  content: "";
+  position: absolute;
+  left: 42%;
+  top: 18%;
+  width: 16%;
+  height: 40%;
+  background: #6b8f3a;
+}
+.cover-stardew::after {
+  content: "";
+  position: absolute;
+  left: 28%;
+  right: 28%;
+  top: 48%;
+  height: 28%;
+  background: #7dba9a;
+  border-radius: 40% 40% 8px 8px;
+}
+
+.cover-cs2 {
+  background: #101418;
+}
+.cover-cs2::before {
+  content: "";
+  position: absolute;
+  inset: 30% 12%;
+  background: #8ec8d4;
+  clip-path: polygon(0 70%, 40% 20%, 100% 40%, 60% 90%);
+}
+
+.cover-silksong {
+  background: #140c14;
+}
+.cover-silksong::before {
+  content: "";
+  position: absolute;
+  inset: 12% 38% 12% 38%;
+  background: #c5e4ea;
+  clip-path: polygon(50% 0, 100% 18%, 78% 100%, 22% 100%, 0 18%);
+}
+
+.cover-wukong {
+  background: linear-gradient(#2a180c, #120c08);
+}
+.cover-wukong::before {
+  content: "";
+  position: absolute;
+  inset: 16% 34%;
+  background: #c4a45a;
+  clip-path: polygon(50% 0, 85% 100%, 15% 100%);
+}
+
+.cover-palworld {
+  background: #102028;
+}
+.cover-palworld::before {
+  content: "";
+  position: absolute;
+  inset: 24% 28%;
+  background: #8ec8d4;
+  border-radius: 40% 40% 36% 36%;
+}
+
+.cover-helldivers {
+  background: #140c0c;
+}
+.cover-helldivers::before {
+  content: "";
+  position: absolute;
+  inset: 22%;
+  background: #d47878;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+.cover-valorant {
+  background: #18080c;
+}
+.cover-valorant::before {
+  content: "";
+  position: absolute;
+  inset: 20% 30%;
+  background: #d47878;
+  clip-path: polygon(0 0, 100% 0, 70% 100%, 30% 100%);
+}
+
+.cover-blackops {
+  background: #0c1010;
+}
+.cover-blackops::before {
+  content: "";
+  position: absolute;
+  inset: 28% 18%;
+  border: 3px solid #8ec8d4;
+  transform: skewX(-18deg);
+}
+
+.hero-skyline {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 55%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 14px, rgb(142 200 212 / 0.08) 14px 15px);
+  mask-image: linear-gradient(180deg, transparent, black 40%);
+}
+.hero-skyline::before {
+  content: "";
+  position: absolute;
+  inset: 20% 8% 0 8%;
+  background:
+    linear-gradient(#1c2834, #0c141c);
+  clip-path: polygon(
+    0 100%, 6% 48%, 12% 70%, 18% 22%, 26% 58%, 34% 12%, 42% 44%,
+    50% 8%, 58% 50%, 66% 18%, 74% 62%, 82% 28%, 90% 72%, 100% 40%, 100% 100%
+  );
+  opacity: 0.85;
+}
+
+@media(max-width:900px){
+  .sidebar{display:none}
+  .sidebar.open{display:flex;position:fixed;inset:0 auto 0 0;z-index:60;width:min(88vw,280px)}
+  .menu-btn{display:grid;place-items:center}
+  .detail,.stats{grid-template-columns:1fr}
+  .hero h2{font-size:40px}
+  .main{padding:16px 16px 120px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <div id="view"></div>
+  </div>
+</div>
+<div id="overlay"></div>
+<script>
+const GAMES = [{"id":"cyberpunk-2077","name":"Cyberpunk 2077","mark":"2077","tagline":"Explore Night City, complete missions, and build your own legend.","description":"An open-world RPG set in Night City, a megalopolis obsessed with power, glamour, and body modification. Build your legend from the streets to the top.","platform":"Steam","genre":"RPG","year":2020,"sizeGb":70,"cover":"cyberpunk","featured":true,"seedInstalled":true,"seedHours":42,"discoverable":false},{"id":"fc-26","name":"EA Sports FC 26","mark":"FC","tagline":"The beautiful game, rebuilt for a new season.","description":"Club football at every level — from Sunday leagues to the biggest stages. New movement, new clubs, same obsession with the last-minute winner.","platform":"EA","genre":"Sports","year":2025,"sizeGb":52,"cover":"fc","featured":false,"seedInstalled":true,"seedHours":18,"discoverable":false},{"id":"minecraft","name":"Minecraft","mark":"MC","tagline":"Mine, craft, and survive in an infinite world.","description":"The Java Edition sandbox: punch trees, build cities, lose hours. A world that is still entirely yours.","platform":"Java","genre":"Sandbox","year":2011,"sizeGb":2,"cover":"minecraft","featured":false,"seedInstalled":true,"seedHours":31,"discoverable":false},{"id":"gta-v","name":"Grand Theft Auto V","mark":"V","tagline":"Los Santos never sleeps. Neither will you.","description":"Three criminals, one city, and a heist that keeps rewriting itself. Still the densest playground on PC.","platform":"Rockstar","genre":"Action","year":2015,"sizeGb":110,"cover":"gta","featured":false,"seedInstalled":true,"seedHours":76,"discoverable":false},{"id":"elden-ring","name":"Elden Ring","mark":"ER","tagline":"A tarnished rises in the Lands Between.","description":"FromSoftware’s open-world soulslike. Ride, die, learn, and claim the Elden Throne — or wander forever.","platform":"Steam","genre":"RPG","year":2022,"sizeGb":60,"cover":"elden","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"rdr2","name":"Red Dead Redemption 2","mark":"RDR","tagline":"Outlaws in a dying west.","description":"Arthur Morgan and the Van der Linde gang ride through a country that is running out of wilderness — and mercy.","platform":"Steam","genre":"Action","year":2019,"sizeGb":120,"cover":"rdr","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"witcher-3","name":"The Witcher 3: Wild Hunt","mark":"W3","tagline":"Toss a coin to your witcher.","description":"Geralt of Rivia hunts monsters and worse men across a war-torn continent. Still the gold standard for RPG side quests.","platform":"Steam","genre":"RPG","year":2015,"sizeGb":50,"cover":"witcher","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"baldurs-gate-3","name":"Baldur's Gate 3","mark":"BG3","tagline":"Gather your party and venture forth.","description":"A critically adored CRPG where every conversation can become a disaster — or a legend. Dice, drama, and illithid tadpoles.","platform":"Steam","genre":"RPG","year":2023,"sizeGb":122,"cover":"bg3","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"hades-2","name":"Hades II","mark":"H2","tagline":"The princess of the underworld takes the fight to time itself.","description":"Supergiant’s sequel roguelike. Escape, fail, grow sharper. Melinoë’s night is long and beautifully lethal.","platform":"Steam","genre":"Roguelike","year":2024,"sizeGb":12,"cover":"hades","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"cs2","name":"Counter-Strike 2","mark":"CS","tagline":"The world’s most watched tactical shooter.","description":"Bombs, clutches, and economy. Source 2 smoke, same ice-cold aim. Ranked nights that last until dawn.","platform":"Steam","genre":"Shooter","year":2023,"sizeGb":30,"cover":"cs2","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"helldivers-2","name":"Helldivers 2","mark":"HD","tagline":"Democracy. Delivered from orbit.","description":"Co-op chaos against bugs and bots. Friendly fire is always on. Super Earth is counting on you.","platform":"Steam","genre":"Shooter","year":2024,"sizeGb":40,"cover":"helldivers","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"silksong","name":"Hollow Knight: Silksong","mark":"HK","tagline":"Hornet, far from Hallownest.","description":"A precision metroidvania in a new kingdom of silk and song. Jump, bind, and refuse to yield.","platform":"Steam","genre":"Action","year":2025,"sizeGb":8,"cover":"silksong","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"wukong","name":"Black Myth: Wukong","mark":"WM","tagline":"The journey west, recast in mythic combat.","description":"A spectacular action RPG inspired by Journey to the West. Staff, transformations, and bosses that fill the frame.","platform":"Steam","genre":"Action","year":2024,"sizeGb":130,"cover":"wukong","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"palworld","name":"Palworld","mark":"PW","tagline":"Catch pals. Build a factory. Survive the island.","description":"Open-world survival with creature companions, guns, and a production line. Cozy until it isn’t.","platform":"Steam","genre":"Survival","year":2024,"sizeGb":20,"cover":"palworld","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"stardew","name":"Stardew Valley","mark":"SV","tagline":"Leave the city. Inherit the farm.","description":"Plant, fish, befriend, and slowly remember how to breathe. The most gentle hundred hours you will ever log.","platform":"Steam","genre":"Sim","year":2016,"sizeGb":1,"cover":"stardew","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"fortnite","name":"Fortnite","mark":"FN","tagline":"Drop in. Build out. Last one standing.","description":"Battle royale, creative islands, and a live calendar that never sits still. Epic’s flagship playground.","platform":"Epic","genre":"Shooter","year":2017,"sizeGb":35,"cover":"fortnite","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"rocket-league","name":"Rocket League","mark":"RL","tagline":"Soccer. With rocket-powered cars.","description":"Aerials, kickoffs, and overtime heartbreak. Still the cleanest competitive toy Epic ships.","platform":"Epic","genre":"Sports","year":2015,"sizeGb":20,"cover":"rocket","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"alan-wake-2","name":"Alan Wake 2","mark":"AW","tagline":"A story that writes back.","description":"Remedy’s survival-horror dual narrative. Bright Falls is darker than you left it, and the manuscript is hungry.","platform":"Epic","genre":"Horror","year":2023,"sizeGb":72,"cover":"alan","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"jedi-survivor","name":"Star Wars Jedi: Survivor","mark":"JS","tagline":"Cal Kestis, still running. Still a Jedi.","description":"A galaxy of traversal, lightsaber forms, and a rebellion that has not yet found its footing.","platform":"EA","genre":"Action","year":2023,"sizeGb":115,"cover":"jedi","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"apex","name":"Apex Legends","mark":"AL","tagline":"Legends drop. Only one squad walks out.","description":"Movement-first battle royale with a roster that keeps evolving. Respawn’s signature chaos, still free to fire up.","platform":"EA","genre":"Shooter","year":2019,"sizeGb":45,"cover":"apex","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"ac-mirage","name":"Assassin's Creed Mirage","mark":"AC","tagline":"Baghdad, ninth century. A novice becomes a Hidden One.","description":"Parkour, social stealth, and a city that rewards patience. A return to the creed’s quieter roots.","platform":"Ubisoft","genre":"Action","year":2023,"sizeGb":40,"cover":"mirage","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"r6-siege","name":"Rainbow Six Siege","mark":"R6","tagline":"Destruction is a tactic.","description":"Attackers vs defenders in destructible spaces. Operators, gadgets, and the most tense ten seconds in shooters.","platform":"Ubisoft","genre":"Shooter","year":2015,"sizeGb":80,"cover":"siege","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"far-cry-6","name":"Far Cry 6","mark":"FC6","tagline":"Yara is a paradise with a dictator.","description":"Guerrilla warfare across a tropical open world. Steal a tank, free a village, do it again at sunset.","platform":"Ubisoft","genre":"Action","year":2021,"sizeGb":60,"cover":"farcry","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"overwatch-2","name":"Overwatch 2","mark":"OW","tagline":"Heroes never die. They regroup.","description":"6v6 team shooter with a rotating roster and a live competitive ladder. Callouts, ultimates, and overtime.","platform":"Battle.net","genre":"Shooter","year":2022,"sizeGb":40,"cover":"overwatch","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"diablo-4","name":"Diablo IV","mark":"D4","tagline":"Sanctuary is not saved. It is endured.","description":"Shared-world action RPG. Loot, nightmare dungeons, and a campaign that still knows how to be grim.","platform":"Battle.net","genre":"RPG","year":2023,"sizeGb":90,"cover":"diablo","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"wow","name":"World of Warcraft","mark":"WOW","tagline":"Azeroth still has a raid night for you.","description":"The MMO that defined a generation. Level, craft, and lose a Sunday to a lockout you swore you would skip.","platform":"Battle.net","genre":"MMO","year":2004,"sizeGb":95,"cover":"wow","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":true},{"id":"valorant","name":"Valorant","mark":"VLR","tagline":"Tactical rounds. Agent abilities. No second chances.","description":"Riot’s precision shooter. Buy phases, clutches, and a rank that follows you into the next week.","platform":"Epic","genre":"Shooter","year":2020,"sizeGb":25,"cover":"valorant","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":false},{"id":"bo6","name":"Call of Duty: Black Ops 6","mark":"BO","tagline":"Omnimovement. Campaign. Ranked.","description":"The latest Black Ops on PC — campaign, multiplayer, and a live season pass that never quite ends.","platform":"Battle.net","genre":"Shooter","year":2024,"sizeGb":125,"cover":"blackops","featured":false,"seedInstalled":false,"seedHours":0,"discoverable":false}];
+const KEY = "frostbite-portable";
+const seedInstalled = GAMES.filter(g=>g.seedInstalled).map(g=>g.id);
+const seedHours = Object.fromEntries(GAMES.filter(g=>g.seedHours).map(g=>[g.id,g.seedHours]));
+const seedLast = Object.fromEntries(seedInstalled.map((id,i)=>[id, Date.now()-(i+1)*36e5*8]));
+function load(){
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+}
+const S = Object.assign({
+  displayName:"Gamer",
+  installedIds:[...seedInstalled],
+  favoriteIds:["cyberpunk-2077"],
+  hours:{...seedHours},
+  lastPlayed:{...seedLast},
+  downloads:[],
+  scanned:false,
+  view:"home",
+  gameId:null,
+  nowPlaying:null,
+  sessionAt:null,
+  query:"",
+  platform:"All",
+  scope:"installed"
+}, load());
+function save(){
+  localStorage.setItem(KEY, JSON.stringify({
+    displayName:S.displayName, installedIds:S.installedIds, favoriteIds:S.favoriteIds,
+    hours:S.hours, lastPlayed:S.lastPlayed, scanned:S.scanned
+  }));
+}
+function hours(g){ return S.hours[g.id] ?? g.seedHours ?? 0; }
+function fmtH(h){ if(h<1) return Math.max(1,Math.round(h*60))+"m"; return (h<10?h.toFixed(1):Math.round(h))+"h"; }
+function byId(id){ return GAMES.find(g=>g.id===id); }
+function cover(g, extra=""){ return `<div class="game-cover cover-${g.cover} ${extra}"><div class="grain"></div><span class="mark">${g.mark}</span></div>`; }
+
+const NAV = [
+  ["home","Home"],["library","Library"],["favorites","Favorites"],
+  ["recent","Recently Played"],["downloads","Downloads"],["settings","Settings"]
+];
+
+function go(view, gameId){
+  S.view = view; S.gameId = gameId || null;
+  closeMenu(); render();
+}
+function closeMenu(){ document.getElementById("sidebar").classList.remove("open"); }
+function toggleFav(id){
+  S.favoriteIds = S.favoriteIds.includes(id) ? S.favoriteIds.filter(x=>x!==id) : S.favoriteIds.concat(id);
+  save(); render();
+}
+function play(id){
+  if(!S.installedIds.includes(id)) return;
+  if(S.nowPlaying && S.sessionAt){
+    const add = (Date.now()-S.sessionAt)/3.6e6;
+    S.hours[S.nowPlaying] = (S.hours[S.nowPlaying]||0)+add;
+    S.lastPlayed[S.nowPlaying] = Date.now();
+  }
+  S.nowPlaying = id; S.sessionAt = Date.now();
+  save(); render();
+}
+function stop(){
+  if(S.nowPlaying && S.sessionAt){
+    const add = (Date.now()-S.sessionAt)/3.6e6;
+    S.hours[S.nowPlaying] = (S.hours[S.nowPlaying]||0)+add;
+    S.lastPlayed[S.nowPlaying] = Date.now();
+  }
+  S.nowPlaying = null; S.sessionAt = null;
+  save(); render();
+}
+function install(id){
+  if(S.installedIds.includes(id) || S.downloads.some(d=>d.id===id)) return;
+  S.downloads.push({id, progress:0});
+  render();
+}
+function tick(){
+  if(!S.downloads.length) return;
+  const done=[];
+  S.downloads = S.downloads.map((d,i)=>{
+    if(i>0 && d.progress===0) return d;
+    const p = Math.min(100, d.progress + 3 + Math.random()*8);
+    if(p>=100) done.push(d.id);
+    return {...d, progress:p};
+  }).filter(d=>d.progress<100);
+  if(done.length){ S.installedIds = Array.from(new Set(S.installedIds.concat(done))); save(); }
+  render();
+}
+
+function card(g){
+  const on = S.installedIds.includes(g.id);
+  const fav = S.favoriteIds.includes(g.id);
+  const queued = S.downloads.some(d=>d.id===g.id);
+  return `<article class="card">
+    <div onclick="go('game','${g.id}')" style="cursor:pointer">${cover(g,"aspect")}</div>
+    <div class="meta">
+      <div style="flex:1;min-width:0" onclick="go('game','${g.id}')">
+        <h3>${g.name}</h3>
+        <p class="sub">${g.platform} · ${on?fmtH(hours(g)):"Not installed"}</p>
+      </div>
+      <button class="icon-btn star ${fav?"on":""}" onclick="toggleFav('${g.id}')">★</button>
+      ${on
+        ? `<button class="icon-btn" onclick="play('${g.id}')">▶</button>`
+        : `<button class="btn secondary" style="height:36px" ${queued?"disabled":""} onclick="install('${g.id}')">${queued?"Queued":"Install"}</button>`}
+    </div>
+  </article>`;
+}
+
+function sidebar(){
+  const letter = (S.displayName.trim()[0]||"G").toUpperCase();
+  return `
+    <div class="brand"><div class="mark-f">F</div><div><div class="brand-name">FROSTBITE</div><div class="brand-sub">All your games</div></div></div>
+    <div class="menu-label">Menu</div>
+    <nav class="nav">
+      ${NAV.slice(0,3).map(([id,l])=>`<button class="${S.view===id?"active":""}" onclick="go('${id}')">${l}</button>`).join("")}
+    </nav>
+    <div class="menu-label" style="margin-top:24px">Your games</div>
+    <nav class="nav">
+      ${NAV.slice(3).map(([id,l])=>`<button class="${S.view===id?"active":""}" onclick="go('${id}')">${l}${id==="downloads"&&S.downloads.length? " · "+S.downloads.length:""}</button>`).join("")}
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="profile"><div class="avatar">${letter}</div><div><strong>${S.displayName||"Gamer"}</strong><div class="sub">Frostbite User</div></div></div>
+    </div>`;
+}
+
+function titles(){
+  return {
+    home:["Home","Welcome back, "+(S.displayName||"Gamer")+"."],
+    library:["Library", S.installedIds.length+" installed · "+GAMES.length+" in catalog"],
+    favorites:["Favorites","Games you marked with a star."],
+    recent:["Recently played","Pick up where you left off."],
+    downloads:["Downloads","Installs and updates in one queue."],
+    settings:["Settings","Launcher and your profile."],
+    game:[(byId(S.gameId)||{}).name||"Game",(byId(S.gameId)||{}).tagline||""]
+  }[S.view] || ["Frostbite",""];
+}
+
+function topbar(){
+  const [t,s] = titles();
+  return `<div style="display:flex;gap:12px;align-items:center">
+    <button class="menu-btn" onclick="document.getElementById('sidebar').classList.add('open')">☰</button>
+    <div><h1>${t}</h1><p>${s}</p></div>
+  </div>
+  <div class="actions">
+    <button class="btn secondary" onclick="openScan()">Scan</button>
+    <input class="search" placeholder="Search your games..." value="${S.query.replaceAll('"','"')}" oninput="S.query=this.value; if(['library','home'].includes(S.view)) render();"/>
+  </div>`;
+}
+
+function home(){
+  const featured = GAMES.find(g=>g.featured);
+  const recent = [...S.installedIds].sort((a,b)=>(S.lastPlayed[b]||0)-(S.lastPlayed[a]||0)).slice(0,4).map(byId).filter(Boolean);
+  const total = S.installedIds.reduce((n,id)=>n+hours(byId(id)||{id}),0);
+  return `<section class="hero">
+    <div class="hero-skyline"></div>
+    <div class="kicker">Featured game</div>
+    <h2>CYBERPUNK<br><span class="ice">2077</span></h2>
+    <p>${featured.tagline}</p>
+    <div class="actions" style="margin-top:24px">
+      <button class="btn" onclick="play('${featured.id}')">Play game</button>
+      <button class="btn secondary" onclick="go('game','${featured.id}')">View details</button>
+    </div>
+  </section>
+  <h2 style="margin-top:40px">Recently played</h2>
+  <div class="grid">${recent.map(card).join("")}</div>
+  <section class="stats">
+    <div class="box"><div><h3>Your library</h3><p class="sub">${S.installedIds.length} games ready to play</p></div>
+    <button class="btn secondary" onclick="go('library')">Open library</button></div>
+    <div class="nums">
+      <div><strong>${S.installedIds.length}</strong><span>Games</span></div>
+      <div><strong>${fmtH(total)}</strong><span>Playtime</span></div>
+      <div><strong>${S.favoriteIds.length}</strong><span>Favorites</span></div>
+    </div>
+  </section>`;
+}
+
+function filtered(){
+  const q = S.query.trim().toLowerCase();
+  let list = S.view==="favorites" ? GAMES.filter(g=>S.favoriteIds.includes(g.id))
+    : S.view==="recent" ? [...S.installedIds].filter(id=>S.lastPlayed[id]).sort((a,b)=>(S.lastPlayed[b]||0)-(S.lastPlayed[a]||0)).map(byId).filter(Boolean)
+    : S.scope==="catalog" ? GAMES : GAMES.filter(g=>S.installedIds.includes(g.id));
+  if(S.view==="library"){
+    if(S.platform!=="All") list = list.filter(g=>g.platform===S.platform);
+    if(q) list = list.filter(g=>g.name.toLowerCase().includes(q)||g.platform.toLowerCase().includes(q)||g.genre.toLowerCase().includes(q));
+  }
+  return list;
+}
+
+function library(){
+  const plats = ["All",...new Set(GAMES.map(g=>g.platform))];
+  return `<div class="filters">
+    <button class="chip ${S.scope==="installed"?"on":""}" onclick="S.scope='installed';render()">Installed</button>
+    <button class="chip ${S.scope==="catalog"?"on":""}" onclick="S.scope='catalog';render()">Catalog</button>
+    ${plats.map(p=>`<button class="chip ${S.platform===p?"on":""}" onclick="S.platform='${p}';render()">${p}</button>`).join("")}
+  </div>
+  <div class="grid">${filtered().map(card).join("")||'<div class="empty">No games here</div>'}</div>`;
+}
+
+function downloads(){
+  const avail = GAMES.filter(g=>!S.installedIds.includes(g.id)&&!S.downloads.some(d=>d.id===g.id));
+  return (S.downloads.length? S.downloads.map(d=>{
+    const g=byId(d.id); return `<div class="box" style="margin-bottom:12px">
+      <div style="display:flex;gap:12px;align-items:center;flex:1">
+        ${cover(g,"") }
+        <div style="flex:1"><strong>${g.name}</strong>
+          <div class="bar"><div style="width:${d.progress}%"></div></div>
+          <div class="sub">${Math.round(d.progress)}% · ${g.sizeGb} GB</div></div>
+      </div></div>`;
+  }).join("") : '<div class="empty">Queue is empty</div>')
+  + (avail.length? `<h2 style="margin:32px 0 12px">Available to install</h2>` + avail.slice(0,8).map(g=>`<div class="box" style="margin-bottom:8px">
+      <div><strong>${g.name}</strong><div class="sub">${g.platform} · ${g.sizeGb} GB</div></div>
+      <button class="btn" onclick="install('${g.id}')">Install</button></div>`).join("") : "");
+}
+
+function game(){
+  const g = byId(S.gameId); if(!g) return '<div class="empty">Missing title</div>';
+  const on = S.installedIds.includes(g.id);
+  const fav = S.favoriteIds.includes(g.id);
+  const queued = S.downloads.some(d=>d.id===g.id);
+  return `<div class="detail">
+    ${cover(g,"")}
+    <div class="panel">
+      <div class="filters"><span class="chip">${g.platform}</span><span class="chip">${g.genre}</span><span class="chip">${g.year}</span></div>
+      <p class="sub" style="margin-top:16px;line-height:1.6">${g.description}</p>
+      <div class="nums" style="margin-top:24px">
+        <div><strong>${fmtH(hours(g))}</strong><span>Playtime</span></div>
+        <div><strong>${g.sizeGb} GB</strong><span>Install size</span></div>
+      </div>
+      <div class="actions" style="margin-top:24px">
+        ${on? `<button class="btn" onclick="play('${g.id}')">Play</button>`
+            : `<button class="btn" ${queued?"disabled":""} onclick="install('${g.id}')">${queued?"Installing...":"Install"}</button>`}
+        <button class="btn secondary" onclick="toggleFav('${g.id}')">${fav?"Favorited":"Favorite"}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function settings(){
+  return `<div class="panel" style="max-width:560px">
+    <h2>Profile</h2>
+    <p class="sub">Shown in the sidebar and home greeting.</p>
+    <input class="search" style="width:100%;margin-top:12px" maxlength="24" value="${S.displayName.replaceAll('"','"')}" oninput="S.displayName=this.value;save();document.getElementById('sidebar').innerHTML=sidebar();"/>
+    <div class="row"><div><strong>This is the PC copy</strong><div class="sub">Double-click this file anytime. Your library stays on this computer.</div></div></div>
+    <div class="row"><button class="btn secondary" onclick="localStorage.removeItem(KEY);location.reload()">Reset library</button></div>
+  </div>`;
+}
+
+function openScan(){
+  document.getElementById("overlay").innerHTML = `<div class="modal-bg" onclick="if(event.target===this)this.remove()">
+    <div class="modal">
+      <h2>Scan for games</h2>
+      <p class="sub">Looks through Steam, Epic, EA, Ubisoft, and Battle.net in this catalog.</p>
+      <div class="bar"><div id="scanbar"></div></div>
+      <div id="scanlog" class="sub"></div>
+      <div class="actions" style="margin-top:16px;justify-content:flex-end">
+        <button class="btn secondary" onclick="document.getElementById('overlay').innerHTML=''">Close</button>
+        <button class="btn" id="scanstart" onclick="runScan()">Start scan</button>
+      </div>
+    </div>
+  </div>`;
+}
+async function runScan(){
+  const steps=["Steam","Epic Games","EA App","Ubisoft Connect","Battle.net"];
+  const btn=document.getElementById("scanstart"); if(btn) btn.disabled=true;
+  for(let i=0;i<steps.length;i++){
+    document.getElementById("scanlog").textContent = "Scanning "+steps[i]+"...";
+    document.getElementById("scanbar").style.width = ((i+1)/steps.length*100)+"%";
+    await new Promise(r=>setTimeout(r,520));
+  }
+  const found = GAMES.filter(g=>g.discoverable).map(g=>g.id);
+  const newly = found.filter(id=>!S.installedIds.includes(id));
+  S.installedIds = Array.from(new Set(S.installedIds.concat(found)));
+  S.scanned = true; save();
+  document.getElementById("scanlog").textContent = newly.length? newly.length+" new games added to your library." : "Library is already up to date.";
+  render();
+}
+
+function playing(){
+  if(!S.nowPlaying) return "";
+  const g=byId(S.nowPlaying); if(!g) return "";
+  const elapsed = Math.max(0, Math.floor((Date.now()-(S.sessionAt||Date.now()))/1000));
+  const mm=String(Math.floor(elapsed/60)).padStart(2,"0");
+  const ss=String(elapsed%60).padStart(2,"0");
+  return `<div class="playing">${cover(g,"")}
+    <div style="flex:1"><div class="kicker">Now playing</div><strong>${g.name}</strong></div>
+    <div style="font-variant-numeric:tabular-nums">${mm}:${ss}</div>
+    <button class="btn secondary" onclick="stop()">Stop</button></div>`;
+}
+
+function view(){
+  if(S.view==="home") return home();
+  if(S.view==="library") return library();
+  if(S.view==="favorites") return '<div class="grid">'+filtered().map(card).join("")+'</div>';
+  if(S.view==="recent") return '<div class="grid">'+filtered().map(card).join("")+'</div>';
+  if(S.view==="downloads") return downloads();
+  if(S.view==="settings") return settings();
+  if(S.view==="game") return game();
+  return "";
+}
+
+function render(){
+  document.getElementById("sidebar").innerHTML = sidebar();
+  document.getElementById("topbar").innerHTML = topbar();
+  document.getElementById("view").innerHTML = view() + playing();
+  document.querySelectorAll(".game-cover").forEach(el=>{ if(!el.style.minHeight) el.style.minHeight="120px"; });
+}
+setInterval(()=>{ if(S.downloads.length) tick(); else if(S.nowPlaying){
+  const el=document.querySelector(".playing div:nth-child(3)");
+  if(el && S.sessionAt){
+    const elapsed=Math.max(0,Math.floor((Date.now()-S.sessionAt)/1000));
+    el.textContent=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0");
+  }
+}}, 200);
+render();
+</script>
+</body>
+</html>
