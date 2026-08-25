@@ -2,4 +2,4 @@
 
 All your games. One place.
 
-Live site: https://zakkxvs.github.io/frostbite/
+Live website (free): https://zakkxvs.github.io/
